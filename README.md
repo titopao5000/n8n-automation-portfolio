@@ -15,6 +15,7 @@ This portfolio follows the four free courses in [n8n Academy](https://n8n.io/edu
 - [ ] **QS101 n8n Quickstart**: workflows with triggers, HTTP requests, data handling, and a working AI agent
   - [x] Splitting API results with the Split Out node
   - [x] Merging data from two sources with the Merge node
+  - [x] Looping and batch processing RSS feeds with the Loop Over Items node
 - [ ] **n8n101 Essentials**: how nodes and executions work, triggers and schedules, moving data between nodes
 - [ ] **n8n102 Integrations**: control flow, sub-workflows, error handling, APIs, webhooks, and credentials
 - [ ] **n8n103 In Practice**: AI agents with tools and memory, testing, debugging, and production readiness
@@ -81,6 +82,38 @@ Manual Trigger -----------+                                                  +->
 - **Append** (step 6 of the exercise): 9 items, the 5 customers followed by the 4 characters.
 - **Combine / Merge by Fields on `name`** (the saved configuration): 2 items, `Jay Gatsby` and `José Arcadio Buendía`, because only those names appear in both data sets.
 - These results come from the customer records bundled in the training node and the Characters code. The workflow has not been run yet, so click **Execute workflow** to confirm them.
+
+### QS101: Looping and batch processing RSS feeds with the Loop Over Items node
+
+**File:** [`qs101-looping-batch-processing.json`](qs101-looping-batch-processing.json)
+
+**Goal:** Read RSS feeds from multiple sources one at a time by processing them in batches with the Loop Over Items node.
+
+**Flow:**
+
+```
+Manual Trigger -> FeedURLs (Code) -> BatchFeeds (Loop Over Items) --loop--> ReadFeed (RSS Read) --+
+                                          ^                                                     |
+                                          +-----------------------------------------------------+
+```
+
+| Node | Type | What it does |
+| --- | --- | --- |
+| Manual Trigger | Manual Trigger | Starts the workflow on demand. |
+| FeedURLs | Code (JavaScript) | Returns 2 items, each with a `url`: `https://medium.com/feed/n8n-io` and `https://dev.to/feed/n8n`. |
+| BatchFeeds | Loop Over Items (Split In Batches) | Splits the incoming items into batches of **Batch Size** 1, so one feed URL is passed on at a time through its **loop** output. |
+| ReadFeed | RSS Read | Reads the feed at `{{ $json.url }}`. Its output is connected back to BatchFeeds, which sends the next batch until every URL has been processed. |
+
+**What this shows:**
+
+- Creating a loop by connecting a node's output back to an earlier node, with the Loop Over Items node handling the batches.
+- Processing the feeds in batches of 1, one URL per pass of the loop, as the exercise asks.
+- Using the **loop** output of Loop Over Items for each batch. The **done** output is left unconnected in this exercise; when the loop finishes it would carry the combined items from all batches.
+
+**Expected results:**
+
+- FeedURLs returns 2 items, one per feed URL.
+- When the loop finishes, the combined output holds the feed items from both sources. The lesson screenshot showed 2 feed URLs and 22 items in total. That count comes from that screenshot and was not verified here, because the workflow has not been run from this setup. Feed contents also change over time, so the total can differ.
 
 ## How to import a workflow
 
