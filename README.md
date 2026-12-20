@@ -14,6 +14,7 @@ This portfolio follows the four free courses in [n8n Academy](https://n8n.io/edu
 
 - [ ] **QS101 n8n Quickstart**: workflows with triggers, HTTP requests, data handling, and a working AI agent
   - [x] Splitting API results with the Split Out node
+  - [x] Merging data from two sources with the Merge node
 - [ ] **n8n101 Essentials**: how nodes and executions work, triggers and schedules, moving data between nodes
 - [ ] **n8n102 Integrations**: control flow, sub-workflows, error handling, APIs, webhooks, and credentials
 - [ ] **n8n103 In Practice**: AI agents with tools and memory, testing, debugging, and production readiness
@@ -46,6 +47,40 @@ Manual Trigger -> GetPokemon (HTTP Request) -> SplitPokemon (Split Out)
 - Why this matters: without Split Out, the API response is a single item, so any downstream node runs only once. After the split, downstream nodes run once per Pokemon.
 
 **Expected result:** 5 items from SplitPokemon, each with a `name` and a `url`, for example `bulbasaur`, `ivysaur`, `venusaur`, `charmander`, and `charmeleon`.
+
+### QS101: Merging data from two sources with the Merge node
+
+**File:** [`qs101-merging-data.json`](qs101-merging-data.json)
+
+**Goal:** Combine data from two different sources into one data set, and see how the Merge node's modes change the result.
+
+**Flow:**
+
+```
+                          -> GetCustomerData (Customer Datastore) -> Input 1 -+
+Manual Trigger -----------+                                                  +-> Merge
+                          -> Characters (Code) -------------------> Input 2 -+
+```
+
+| Node | Type | What it does |
+| --- | --- | --- |
+| Manual Trigger | Manual Trigger | Starts the workflow on demand and runs both branches in parallel. |
+| GetCustomerData | Customer Datastore (n8n training) | Returns the training customer list: Operation **Get All People** with **Return All** enabled, which gives 5 customers. |
+| Characters | Code (JavaScript) | Returns 4 fixed items, each with a `name` and a nested `country.name`: Jay Gatsby, José Arcadio Buendía, Max Mustermann, and John Smith. |
+| Merge | Merge | Input 1 is GetCustomerData and Input 2 is Characters. It is saved in **Combine** mode with **Matching Fields** (Merge by Fields), matching Input 1 `name` with Input 2 `name`. |
+
+**What this shows:**
+
+- Running two branches in parallel from one trigger, then bringing them back together with the Merge node.
+- **Append** puts every item from Input 1 first, followed by every item from Input 2, in one list.
+- **Combine** with **Merge by Fields** (shown as **Matching Fields** in this n8n version) works like a database join. It keeps only the items whose key field matches in both inputs and merges their fields. Here the key is `name`, so the output lists the customers who also appear in the Characters data.
+
+**Expected results:**
+
+- The Customer Datastore returns 5 customers: Jay Gatsby, José Arcadio Buendía, Max Sendak, Zaphod Beeblebrox, and Edmund Pevensie.
+- **Append** (step 6 of the exercise): 9 items, the 5 customers followed by the 4 characters.
+- **Combine / Merge by Fields on `name`** (the saved configuration): 2 items, `Jay Gatsby` and `José Arcadio Buendía`, because only those names appear in both data sets.
+- These results come from the customer records bundled in the training node and the Characters code. The workflow has not been run yet, so click **Execute workflow** to confirm them.
 
 ## How to import a workflow
 
